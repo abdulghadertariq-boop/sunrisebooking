@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حجوزاتي – شققنا وشاليهاتنا</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--pr:#1a3c5e;--gold:#c9a84c;--bd:#e2e8f0;--mt:#718096;--lt:#f7fafc}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;background:#f5f7fa;color:#2d3748;min-height:100vh}
+/* Header */
+header{background:var(--pr);color:#fff;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.brand-name{font-weight:700;font-size:1.15rem}.brand-sub{font-size:.72rem;opacity:.7;margin-top:1px}
+.admin-btn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.8rem;font-family:inherit}
+.admin-btn:hover{background:rgba(255,255,255,.12)}
+/* Tabs */
+.tabs-bar{background:#fff;border-bottom:1px solid var(--bd);display:flex;padding:0 14px;position:sticky;top:55px;z-index:99;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.tab{padding:12px 16px;cursor:pointer;font-size:.87rem;color:var(--mt);border-bottom:3px solid transparent;font-weight:500;white-space:nowrap;transition:all .2s;font-family:inherit;user-select:none}
+.tab.active{color:var(--pr);border-bottom-color:var(--gold);font-weight:700}
+/* Content */
+.content{max-width:860px;margin:0 auto;padding:18px 14px 40px}
+.sec-wrap{margin-bottom:26px}
+.sec-title{font-weight:700;font-size:.97rem;color:var(--pr);margin-bottom:12px;padding-bottom:6px;border-bottom:2px solid var(--gold);display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+/* Card */
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07);border:1px solid var(--bd);transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.card-banner{height:112px;display:flex;align-items:center;justify-content:center;font-size:2.7rem;position:relative}
+.chalet-bg{background:linear-gradient(135deg,#1a5c3e,#2d8a5e)}.apt-bg{background:linear-gradient(135deg,#1a3c5e,#2c6399)}
+.badge{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.93);padding:2px 9px;border-radius:20px;font-size:.69rem;font-weight:600}
+.badge.ch{color:#1a5c3e}.badge.ap{color:#1a3c5e}
+.card-body{padding:12px}.card-name{font-weight:700;color:var(--pr);font-size:.88rem;margin-bottom:6px}
+.card-meta{display:flex;gap:10px;margin-bottom:10px}.card-meta span{font-size:.74rem;color:var(--mt)}
+.card-foot{display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--bd)}
+.c-price{font-size:.98rem;font-weight:800;color:var(--gold)}.c-unit{font-size:.69rem;color:var(--mt)}.c-na{font-size:.73rem;color:#a0aec0}
+.book-btn{background:var(--pr);color:#fff;border:none;padding:6px 13px;border-radius:7px;cursor:pointer;font-size:.79rem;font-weight:600;font-family:inherit;transition:background .2s}
+.book-btn:hover{background:#2d6a9f}
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center;padding:14px}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal.wide{max-width:620px}
+.mhdr{background:var(--pr);color:#fff;padding:14px 18px;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.mhdr span{font-weight:600;font-size:.97rem}.mhdr button{background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;opacity:.8;line-height:1}
+.mhdr button:hover{opacity:1}.mbody{padding:18px}
+/* Admin tabs */
+.atabs{display:flex;border-bottom:1px solid var(--bd);margin-bottom:16px}
+.atab{padding:9px 16px;cursor:pointer;font-size:.85rem;color:var(--mt);border-bottom:2px solid transparent;font-weight:500;transition:all .2s;font-family:inherit}
+.atab.active{color:var(--pr);border-bottom-color:var(--gold);font-weight:700}
+/* Unit summary */
+.usum{background:#f0f7ff;border:1px solid #bee3f8;border-radius:10px;padding:11px 13px;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+.usum-icon{font-size:1.7rem}.usum-name{font-weight:700;color:var(--pr);font-size:.91rem}.usum-meta{font-size:.77rem;color:var(--mt);margin-top:2px}.usum-price{color:var(--gold);font-weight:700}
+/* Calendar */
+.cal-wrap{margin-bottom:12px;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.cal-nav{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--pr);color:#fff}
+.cnb{background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;padding:2px 8px;border-radius:4px;transition:background .2s;line-height:1}
+.cnb:hover{background:rgba(255,255,255,.15)}
+.cal-month{font-weight:600;font-size:.88rem}
+.cal-hdr{display:grid;grid-template-columns:repeat(7,1fr);background:#f0f7ff;border-bottom:1px solid var(--bd)}
+.cal-hdr span{text-align:center;font-size:.7rem;color:var(--mt);font-weight:600;padding:5px 2px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:5px}
+.day{display:flex;align-items:center;justify-content:center;height:32px;border-radius:6px;font-size:.79rem;user-select:none;transition:background .15s;cursor:pointer}
+.day.empty{cursor:default}.day.past{color:#cbd5e0;cursor:not-allowed!important;background:transparent!important}
+.day.avail:hover{background:#dbeafe}
+.day.today-mark{outline:2px solid var(--pr);outline-offset:-2px;font-weight:700}
+.day.pend{background:#fef3c7;color:#92400e}.day.pend:hover{background:#fde68a}
+.day.conf{background:#fee2e2;color:#991b1b;cursor:not-allowed}
+.day.cin-s{background:var(--pr)!important;color:#fff!important;border-radius:6px 0 0 6px}
+.day.cout-s{background:var(--pr)!important;color:#fff!important;border-radius:0 6px 6px 0}
+.day.cin-s.cout-s{border-radius:6px}
+.day.rng{background:#bfdbfe;color:#1e40af;border-radius:0}
+.cal-leg{display:flex;gap:10px;padding:7px 10px;background:var(--lt);border-top:1px solid var(--bd);flex-wrap:wrap}
+.leg-i{display:flex;align-items:center;gap:4px;font-size:.69rem;color:var(--mt)}
+.dot{width:11px;height:11px;border-radius:3px}
+.cal-hint{text-align:center;font-size:.74rem;color:var(--mt);padding:6px 10px;background:#f7fafc;border-top:1px solid var(--bd)}
+.sel-info{background:#f0f7ff;border:1px solid #bee3f8;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:.82rem;color:var(--pr);text-align:center}
+.sel-info strong{color:var(--gold)}
+.nights-box{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:9px 13px;margin-bottom:12px;text-align:center;font-size:.83rem;color:var(--mt)}
+.nights-box strong{color:var(--pr)}.ntot{font-size:1.15rem;font-weight:800;color:var(--gold);margin-top:3px}
+/* Form */
+.fld{margin-bottom:12px}.fld label{display:block;font-size:.8rem;font-weight:600;color:#2d3748;margin-bottom:4px}
+.req{color:#e53e3e}
+.fld input,.fld select{width:100%;padding:9px 12px;border:1.5px solid var(--bd);border-radius:8px;font-size:.87rem;font-family:inherit;direction:rtl;background:#fff;color:#2d3748;outline:none;transition:border-color .2s}
+.fld input:focus,.fld select:focus{border-color:var(--pr);box-shadow:0 0 0 3px rgba(26,60,94,.08)}
+.fld input.err,.fld select.err{border-color:#e53e3e}.emsg{font-size:.73rem;color:#e53e3e;margin-top:3px}
+.sub-btn{width:100%;background:var(--pr);color:#fff;border:none;padding:11px;border-radius:9px;font-size:.92rem;font-weight:700;cursor:pointer;margin-top:4px;font-family:inherit;transition:background .2s}
+.sub-btn:hover:not(:disabled){background:#2d6a9f}.sub-btn:disabled{background:#a0aec0;cursor:not-allowed}
+/* Confirm */
+.confirm{text-align:center}.ci{font-size:3.5rem;margin-bottom:10px}
+.ct{font-size:1.1rem;font-weight:700;color:var(--pr);margin-bottom:5px}.cs{color:var(--mt);font-size:.84rem;margin-bottom:18px}
+.ctable{background:var(--lt);border-radius:10px;padding:12px 14px;margin-bottom:16px;text-align:right}
+.crow{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bd);font-size:.82rem}.crow:last-child{border-bottom:none}
+.crow .lbl{color:var(--mt)}.crow .val{font-weight:600;color:#2d3748}.crow.gld .val{color:var(--gold)}
+.new-btn{background:var(--lt);color:var(--pr);border:2px solid var(--pr);padding:8px 20px;border-radius:8px;cursor:pointer;font-size:.86rem;font-weight:600;font-family:inherit;transition:all .2s}
+.new-btn:hover{background:var(--pr);color:#fff}
+/* Admin prices */
+.anote{color:var(--mt);font-size:.82rem;margin-bottom:12px}
+.ptable{width:100%;border-collapse:collapse}
+.ptable th{text-align:right;padding:8px 10px;font-size:.79rem;color:var(--mt);border-bottom:1px solid var(--bd);background:var(--lt)}
+.ptable td{padding:8px 10px;font-size:.83rem;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+.pinp{width:88px;text-align:center;padding:5px 8px;border:1.5px solid var(--bd);border-radius:6px;font-size:.84rem;direction:ltr;outline:none}
+.pinp:focus{border-color:var(--pr)}
+.save-btn{width:100%;background:#38a169;color:#fff;border:none;padding:10px;border-radius:8px;font-size:.91rem;font-weight:700;cursor:pointer;margin-top:14px;font-family:inherit}
+.save-btn:hover{background:#2f855a}.saved-msg{background:#f0fff4;border:1px solid #9ae6b4;border-radius:8px;padding:8px;color:#276749;font-size:.84rem;text-align:center;margin-top:10px;display:none}
+/* Admin bookings */
+.bk-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.bk-filter{display:flex;gap:6px;flex-wrap:wrap}
+.bkfb{padding:5px 11px;border-radius:20px;border:1px solid var(--bd);background:#fff;cursor:pointer;font-size:.76rem;color:var(--mt);font-family:inherit;transition:all .2s}
+.bkfb.active{background:var(--pr);color:#fff;border-color:var(--pr)}
+.xl-btn{background:#38a169;color:#fff;border:none;padding:7px 14px;border-radius:7px;cursor:pointer;font-size:.8rem;font-weight:600;font-family:inherit}
+.xl-btn:hover{background:#2f855a}
+.bk-empty{text-align:center;padding:30px;color:var(--mt);font-size:.87rem}
+.bk-card{background:var(--lt);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.bk-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+.bk-unit{font-weight:700;color:var(--pr);font-size:.88rem}
+.bkst{padding:2px 10px;border-radius:20px;font-size:.72rem;font-weight:600}
+.bkst.pending{background:#fef3c7;color:#92400e}.bkst.confirmed{background:#dcfce7;color:#166534}.bkst.cancelled{background:#f3f4f6;color:#6b7280}
+.bk-rows{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-bottom:10px}
+.bk-row{display:flex;gap:5px;font-size:.79rem}.bk-row .k{color:var(--mt);white-space:nowrap}.bk-row .v{font-weight:600;color:#2d3748}
+.bk-actions{display:flex;gap:8px;flex-wrap:wrap}
+.bc{border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:.78rem;font-weight:600;font-family:inherit;transition:background .2s}
+.b-conf{background:#22c55e;color:#fff}.b-conf:hover{background:#16a34a}
+.b-canc{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}.b-canc:hover{background:#fecaca}
+.b-del{background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb}.b-del:hover{background:#e5e7eb}
+/* PIN */
+.pin-wrap{text-align:center;padding:20px 0}
+.pin-inp{width:120px;text-align:center;letter-spacing:6px;font-size:1.1rem;padding:8px 10px;border:2px solid var(--bd);border-radius:8px;direction:ltr;outline:none}
+.pin-inp:focus{border-color:var(--pr)}.pin-err{color:#e53e3e;font-size:.79rem;margin-top:7px}
+.pin-btn{display:block;margin:12px auto 0;background:var(--pr);color:#fff;border:none;padding:8px 22px;border-radius:7px;cursor:pointer;font-size:.87rem;font-weight:600;font-family:inherit}
+footer{text-align:center;padding:18px;color:var(--mt);font-size:.78rem;border-top:1px solid var(--bd);background:#fff;margin-top:20px}
+@media(max-width:480px){.content{padding:14px 10px 40px}.tabs-bar{padding:0 10px}.tab{padding:11px 12px;font-size:.83rem}.bk-rows{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand-name">🏡 حجوزاتي</div>
+    <div class="brand-sub">شققنا وشاليهاتنا</div>
+  </div>
+  <button class="admin-btn" onclick="openAdmin()">⚙️ لوحة التحكم</button>
+</header>
+
+<div class="tabs-bar">
+  <div class="tab active" onclick="setTab('all')">الكل</div>
+  <div class="tab" onclick="setTab('chalet')">🌴 شاليهات</div>
+  <div class="tab" onclick="setTab('apt')">🏢 شقق</div>
+</div>
+
+<main class="content" id="main"></main>
+<footer>جميع الحقوق محفوظة © حجوزاتي</footer>
+
+<!-- Booking Modal -->
+<div class="overlay" id="book-overlay">
+  <div class="modal">
+    <div class="mhdr"><span>📋 نموذج الحجز</span><button onclick="closeBook()">✕</button></div>
+    <div class="mbody" id="book-body"></div>
+  </div>
+</div>
+
+<!-- Admin Modal -->
+<div class="overlay" id="admin-overlay">
+  <div class="modal wide">
+    <div class="mhdr"><span>⚙️ لوحة التحكم</span><button onclick="closeAdmin()">✕</button></div>
+    <div class="mbody" id="admin-body"></div>
+  </div>
+</div>
+
+<script>
+const PIN    = '1234';
+const TODAY  = new Date().toISOString().split('T')[0];
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const DNAMES = ['أح','إث','ثل','أر','خم','جم','سب'];
+
+const BASE = [
+  {id:1,type:'chalet',name:'شاليه 1',rooms:4,maxG:8,emoji:'🌴'},
+  {id:2,type:'chalet',name:'شاليه 2',rooms:4,maxG:8,emoji:'🌴'},
+  {id:3,type:'chalet',name:'شاليه 3',rooms:5,maxG:9,emoji:'🌿'},
+  {id:4,type:'apt',name:'شقة غرفة وصالة – الصفا',rooms:1,maxG:3,emoji:'🏠'},
+  {id:5,type:'apt',name:'شقة غرفتين – الصفا',rooms:2,maxG:5,emoji:'🏠'},
+  {id:6,type:'apt',name:'شقة 3 غرف – حي الزهراء',rooms:3,maxG:7,emoji:'🏢'},
+  {id:7,type:'apt',name:'شقة غرفتين – حي الزهراء',rooms:2,maxG:5,emoji:'🏢'},
+];
+
+let st={};try{st=JSON.parse(localStorage.getItem('hj-prices')||'{}');}catch{}
+let units=BASE.map(u=>({...u,price:st[u.id]||0}));
+
+function loadBk(){try{return JSON.parse(localStorage.getItem('hj-bookings')||'[]');}catch{return[];}}
+function saveBk(){localStorage.setItem('hj-bookings',JSON.stringify(bookings));}
+let bookings=loadBk();
+
+// ── App State ─────────────────────────────────────────────
+let curTab='all', selUnit=null, selCin=null, selCout=null;
+let calY, calM, bkFilter='all', adminAuthed=false, adminTab='prices';
+let fName='', fPhone='', fGuests=1;
+
+// ── Helpers ───────────────────────────────────────────────
+const calcN = (a,b) => (!a||!b)?0:Math.max(0,Math.round((new Date(b)-new Date(a))/86400000));
+const fmtD  = d => d?new Date(d).toLocaleDateString('ar-SA',{year:'numeric',month:'long',day:'numeric'}):'';
+const addD  = (ds,n) => { const d=new Date(ds); d.setDate(d.getDate()+n); return d.toISOString().split('T')[0]; };
+const mkId  = () => Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+function dRange(cin,cout){
+  const r=[];let d=new Date(cin);const e=new Date(cout);
+  while(d<e){r.push(d.toISOString().split('T')[0]);d.setDate(d.getDate()+1);}
+  return r;
+}
+
+function unitBkDates(unitId){
+  const pend=new Set(), conf=new Set();
+  bookings.filter(b=>b.unitId===unitId&&b.status!=='cancelled').forEach(b=>{
+    dRange(b.cin,b.cout).forEach(d=>b.status==='confirmed'?conf.add(d):pend.add(d));
+  });
+  return{pend,conf};
+}
+
+// ── Tabs ──────────────────────────────────────────────────
+function setTab(t){
+  curTab=t;
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['all','chalet','apt'][i]===t));
+  renderMain();
+}
+
+// ── Main Grid ─────────────────────────────────────────────
+function renderMain(){
+  const ch=units.filter(u=>u.type==='chalet');
+  const ap=units.filter(u=>u.type==='apt');
+  let h='';
+  if(curTab==='all'||curTab==='chalet')
+    h+=`<div class="sec-wrap">${curTab==='all'?'<div class="sec-title">🌴 الشاليهات</div>':''}<div class="grid">${ch.map(cardH).join('')}</div></div>`;
+  if(curTab==='all'||curTab==='apt')
+    h+=`<div class="sec-wrap">${curTab==='all'?'<div class="sec-title">🏢 الشقق</div>':''}<div class="grid">${ap.map(cardH).join('')}</div></div>`;
+  document.getElementById('main').innerHTML=h;
+}
+
+function cardH(u){
+  const ch=u.type==='chalet';
+  const pr=u.price>0?`<span class="c-price">${u.price.toLocaleString('ar-SA')}</span><span class="c-unit"> ريال/ليلة</span>`:'<span class="c-na">السعر غير محدد</span>';
+  return`<div class="card"><div class="card-banner ${ch?'chalet-bg':'apt-bg'}">${u.emoji}<span class="badge ${ch?'ch':'ap'}">${ch?'شاليه':'شقة'}</span></div><div class="card-body"><div class="card-name">${u.name}</div><div class="card-meta"><span>🛏 ${u.rooms} ${ch?'غرف':'غرفة'}</span><span>👥 حتى ${u.maxG}</span></div><div class="card-foot"><div>${pr}</div><button class="book-btn" onclick="openBook(${u.id})">احجز الآن</button></div></div></div>`;
+}
+
+// ── Booking Modal ─────────────────────────────────────────
+function openBook(id){
+  selUnit=units.find(u=>u.id===id);
+  selCin=TODAY; selCout=addD(TODAY,1);
+  fName=''; fPhone=''; fGuests=1;
+  const now=new Date(); calY=now.getFullYear(); calM=now.getMonth();
+  document.getElementById('book-overlay').classList.add('open');
+  renderBF();
+}
+function closeBook(){
+  document.getElementById('book-overlay').classList.remove('open');
+  selUnit=selCin=selCout=null;
+}
+document.getElementById('book-overlay').addEventListener('click',e=>{if(e.target.id==='book-overlay')closeBook();});
+
+function renderBF(){
+  // Preserve form values across calendar re-renders
+  fName  = document.getElementById('f-name')?.value  ?? fName;
+  fPhone = document.getElementById('f-phone')?.value ?? fPhone;
+  fGuests= document.getElementById('f-guests')?.value?? fGuests;
+
+  const u=selUnit, ch=u.type==='chalet', n=calcN(selCin,selCout);
+  let selInfo='', nightsH='';
+
+  if(selCin&&selCout){
+    selInfo=`<div class="sel-info">📅 الدخول: <strong>${fmtD(selCin)}</strong> &nbsp;|&nbsp; المغادرة: <strong>${fmtD(selCout)}</strong></div>`;
+    if(n>0) nightsH=`<div class="nights-box">مدة الإقامة: <strong>${n} ${n===1?'ليلة':'ليالي'}</strong>${u.price>0?`<div class="ntot">${(n*u.price).toLocaleString('ar-SA')} ريال</div>`:''}</div>`;
+  } else if(selCin){
+    selInfo=`<div class="sel-info">📅 الدخول: <strong>${fmtD(selCin)}</strong> — اختر تاريخ المغادرة</div>`;
+  }
+
+  document.getElementById('book-body').innerHTML=`
+    <div class="usum"><span class="usum-icon">${u.emoji}</span><div><div class="usum-name">${u.name}</div><div class="usum-meta">${u.rooms} ${ch?'غرف نوم':'غرفة'} · حتى ${u.maxG} أشخاص${u.price>0?` · <span class="usum-price">${u.price.toLocaleString('ar-SA')} ريال/ليلة</span>`:''}</div></div></div>
+    ${renderCalH()}
+    ${selInfo}
+    ${nightsH}
+    <div class="fld"><label>الاسم الكامل <span class="req">*</span></label><input type="text" id="f-name" value="${fName.replace(/"/g,'&quot;')}" placeholder="أدخل اسمك الكامل"><div class="emsg" id="e-name"></div></div>
+    <div class="fld"><label>رقم الجوال <span class="req">*</span></label><input type="tel" id="f-phone" value="${fPhone}" placeholder="05xxxxxxxx" style="direction:ltr;text-align:right"><div class="emsg" id="e-phone"></div></div>
+    <div class="fld"><label>عدد الأشخاص <span class="req">*</span></label><select id="f-guests">${Array.from({length:u.maxG},(_,i)=>i+1).map(x=>`<option value="${x}"${x==fGuests?' selected':''}>${x} ${x===1?'شخص':'أشخاص'}</option>`).join('')}</select><div class="emsg" id="e-guests"></div></div>
+    <button class="sub-btn" onclick="submitBk()"${(!selCin||!selCout)?' disabled':''}>تأكيد الحجز ✓</button>`;
+}
+
+// ── Calendar ──────────────────────────────────────────────
+function renderCalH(){
+  const {pend,conf}=unitBkDates(selUnit.id);
+  const fd=new Date(calY,calM,1).getDay();
+  const dim=new Date(calY,calM+1,0).getDate();
+  const pm=calM===0?11:calM-1, py=calM===0?calY-1:calY;
+  const nm=calM===11?0:calM+1, ny=calM===11?calY+1:calY;
+
+  let cells='';
+  for(let i=0;i<fd;i++) cells+='<div class="day empty"></div>';
+  for(let d=1;d<=dim;d++){
+    const ds=`${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isP=ds<TODAY, isC=conf.has(ds), isPe=!isC&&pend.has(ds);
+    const isCin=ds===selCin, isCout=ds===selCout;
+    const isRng=selCin&&selCout&&ds>selCin&&ds<selCout&&!isC;
+    let cls='day';
+    if(isP)        cls+=' past';
+    else if(isC)   cls+=' conf';
+    else if(isPe)  cls+=' pend avail';
+    else           cls+=' avail';
+    if(ds===TODAY) cls+=' today-mark';
+    if(isCin)      cls+=' cin-s';
+    if(isCout)     cls+=' cout-s';
+    if(isRng)      cls+=' rng';
+    const clk=!isP&&!isC?`onclick="calCk('${ds}')"`:''
+    cells+=`<div class="${cls}" ${clk}>${d}</div>`;
+  }
+
+  return`<div class="cal-wrap">
+    <div class="cal-nav">
+      <button class="cnb" onclick="moveCal(${py},${pm})">›</button>
+      <span class="cal-month">${MONTHS[calM]} ${calY}</span>
+      <button class="cnb" onclick="moveCal(${ny},${nm})">‹</button>
+    </div>
+    <div class="cal-hdr">${DNAMES.map(d=>`<span>${d}</span>`).join('')}</div>
+    <div class="cal-grid">${cells}</div>
+    <div class="cal-leg">
+      <div class="leg-i"><div class="dot" style="background:#fef3c7;border:1px solid #f59e0b"></div><span>محجوز مبدئياً</span></div>
+      <div class="leg-i"><div class="dot" style="background:#fee2e2;border:1px solid #ef4444"></div><span>مؤكد ومغلق</span></div>
+      <div class="leg-i"><div class="dot" style="background:#bfdbfe;border:1px solid #3b82f6"></div><span>نطاق مختار</span></div>
+    </div>
+    <div class="cal-hint">${!selCin?'اضغط لاختيار تاريخ الوصول':(!selCout?'اضغط لاختيار تاريخ المغادرة':'✅ اضغط على أي يوم لتغيير التواريخ')}</div>
+  </div>`;
+}
+
+function moveCal(y,m){calY=y;calM=m;renderBF();}
+
+function calCk(ds){
+  const {conf}=unitBkDates(selUnit.id);
+  if(ds===selCin){selCin=null;selCout=null;renderBF();return;}
+  if(!selCin||(selCin&&selCout)){selCin=ds;selCout=null;}
+  else if(ds<selCin){selCin=ds;selCout=null;}
+  else{
+    if(dRange(selCin,ds).some(d=>conf.has(d))){
+      alert('⚠️ يوجد تواريخ مؤكدة ومغلقة في هذا النطاق\nيرجى اختيار تواريخ أخرى');
+      selCin=ds; selCout=null;
+    } else { selCout=ds; }
+  }
+  renderBF();
+}
+
+function submitBk(){
+  if(!selCin||!selCout) return;
+  fName  = document.getElementById('f-name').value.trim();
+  fPhone = document.getElementById('f-phone').value.replace(/\s/g,'');
+  fGuests= document.getElementById('f-guests').value;
+  const errs={};
+  if(!fName)  errs.name='الاسم مطلوب';
+  if(!/^05[0-9]{8}$/.test(fPhone)) errs.phone='أدخل رقم جوال صحيح (05xxxxxxxxx)';
+  if(parseInt(fGuests)>selUnit.maxG) errs.guests=`الحد الأقصى ${selUnit.maxG} أشخاص`;
+  const {conf}=unitBkDates(selUnit.id);
+  if(dRange(selCin,selCout).some(d=>conf.has(d))){alert('⚠️ بعض التواريخ أصبحت محجوزة، يرجى إعادة الاختيار');selCout=null;renderBF();return;}
+  ['name','phone','guests'].forEach(f=>{
+    document.getElementById('f-'+f)?.classList.toggle('err',!!errs[f]);
+    const em=document.getElementById('e-'+f);if(em)em.textContent=errs[f]||'';
+  });
+  if(Object.keys(errs).length)return;
+  const n=calcN(selCin,selCout);
+  const bk={id:mkId(),unitId:selUnit.id,unitName:selUnit.name,name:fName,phone:fPhone,guests:parseInt(fGuests),cin:selCin,cout:selCout,nights:n,price:selUnit.price,total:selUnit.price*n,status:'pending',createdAt:new Date().toISOString()};
+  bookings.unshift(bk); saveBk(); renderConfirm(bk);
+}
+
+function renderConfirm(bk){
+  const rows=[['الوحدة',bk.unitName,false],['الاسم',bk.name,false],['الجوال',bk.phone,false],['تاريخ الدخول',fmtD(bk.cin),false],['تاريخ الخروج',fmtD(bk.cout),false],['عدد الأشخاص',`${bk.guests} أشخاص`,false],['عدد الليالي',`${bk.nights} ${bk.nights===1?'ليلة':'ليالي'}`,false],...(bk.price>0?[['الإجمالي المتوقع',`${bk.total.toLocaleString('ar-SA')} ريال`,true]]:[])];
+  document.getElementById('book-body').innerHTML=`<div class="confirm"><div class="ci">✅</div><div class="ct">تم استلام طلب الحجز!</div><div class="cs">سيتواصل معك المضيف قريباً لتأكيد حجزك</div><div class="ctable">${rows.map(([l,v,g])=>`<div class="crow${g?' gld':''}"><span class="lbl">${l}</span><span class="val">${v}</span></div>`).join('')}</div><button class="new-btn" onclick="closeBook();renderMain()">حجز جديد</button></div>`;
+}
+
+// ── Admin ─────────────────────────────────────────────────
+function openAdmin(){adminAuthed=false;document.getElementById('admin-overlay').classList.add('open');renderPin();}
+function closeAdmin(){document.getElementById('admin-overlay').classList.remove('open');}
+document.getElementById('admin-overlay').addEventListener('click',e=>{if(e.target.id==='admin-overlay')closeAdmin();});
+
+function renderPin(){
+  document.getElementById('admin-body').innerHTML=`<div class="pin-wrap"><div style="font-size:2rem;margin-bottom:10px">🔒</div><div style="color:var(--mt);margin-bottom:14px;font-size:.87rem">أدخل رمز الدخول للوحة التحكم</div><input class="pin-inp" type="password" id="pin-inp" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter')ckPin()"><div class="pin-err" id="pin-err"></div><button class="pin-btn" onclick="ckPin()">دخول</button></div>`;
+  setTimeout(()=>document.getElementById('pin-inp')?.focus(),50);
+}
+
+function ckPin(){
+  if(document.getElementById('pin-inp').value===PIN){adminAuthed=true;renderAP();}
+  else document.getElementById('pin-err').textContent='الرمز غير صحيح، حاول مجدداً';
+}
+
+function renderAP(){
+  const ac=bookings.filter(b=>b.status!=='cancelled').length;
+  document.getElementById('admin-body').innerHTML=`<div class="atabs"><div class="atab${adminTab==='prices'?' active':''}" onclick="adminTab='prices';renderAP()">💰 الأسعار</div><div class="atab${adminTab==='bookings'?' active':''}" onclick="adminTab='bookings';renderAP()">📋 الحجوزات (${ac})</div></div><div id="adm-c"></div>`;
+  adminTab==='prices'?renderAPr():renderABk();
+}
+
+// Admin: Prices
+function renderAPr(){
+  document.getElementById('adm-c').innerHTML=`<div class="anote">عدّل سعر الليلة لكل وحدة ثم اضغط حفظ:</div><table class="ptable"><thead><tr><th>الوحدة</th><th style="text-align:center">سعر الليلة (ريال)</th></tr></thead><tbody>${units.map(u=>`<tr><td><span style="margin-left:5px">${u.emoji}</span>${u.name}</td><td style="text-align:center"><input class="pinp" type="number" id="p-${u.id}" value="${u.price||''}" min="0" placeholder="0"></td></tr>`).join('')}</tbody></table><button class="save-btn" onclick="savePr()">💾 حفظ الأسعار</button><div class="saved-msg" id="saved-msg">✅ تم حفظ الأسعار بنجاح</div>`;
+}
+
+function savePr(){
+  const p={};units.forEach(u=>{p[u.id]=Number(document.getElementById('p-'+u.id)?.value)||0;u.price=p[u.id];});
+  try{localStorage.setItem('hj-prices',JSON.stringify(p));}catch{}
+  renderMain();
+  const m=document.getElementById('saved-msg');m.style.display='block';setTimeout(()=>m.style.display='none',3000);
+}
+
+// Admin: Bookings
+function renderABk(){
+  const c={all:bookings.length,pending:bookings.filter(b=>b.status==='pending').length,confirmed:bookings.filter(b=>b.status==='confirmed').length,cancelled:bookings.filter(b=>b.status==='cancelled').length};
+  const flt=[['all',`الكل (${c.all})`],['pending',`🟡 مبدئي (${c.pending})`],['confirmed',`✅ مؤكد (${c.confirmed})`],['cancelled',`❌ ملغي (${c.cancelled})`]].map(([k,l])=>`<button class="bkfb${bkFilter===k?' active':''}" onclick="bkFilter='${k}';renderABk()">${l}</button>`).join('');
+  const list=bkFilter==='all'?bookings:bookings.filter(b=>b.status===bkFilter);
+  const stL={pending:'مبدئي',confirmed:'مؤكد',cancelled:'ملغي'};
+  const cards=list.length===0?'<div class="bk-empty">لا توجد حجوزات في هذه الفئة</div>':list.map(b=>{
+    const acts=b.status==='pending'
+      ?`<button class="bc b-conf" onclick="cnfBk('${b.id}')">✅ تأكيد</button><button class="bc b-canc" onclick="cncBk('${b.id}')">❌ إلغاء</button>`
+      :b.status==='confirmed'
+        ?`<button class="bc b-canc" onclick="cncBk('${b.id}')">❌ إلغاء الحجز</button>`
+        :`<button class="bc b-del" onclick="delBk('${b.id}')">🗑 حذف</button>`;
+    return`<div class="bk-card"><div class="bk-top"><div class="bk-unit">${b.unitName}</div><span class="bkst ${b.status}">${stL[b.status]}</span></div><div class="bk-rows"><div class="bk-row"><span class="k">الاسم:</span><span class="v">${b.name}</span></div><div class="bk-row"><span class="k">الجوال:</span><span class="v">${b.phone}</span></div><div class="bk-row"><span class="k">الدخول:</span><span class="v">${fmtD(b.cin)}</span></div><div class="bk-row"><span class="k">الخروج:</span><span class="v">${fmtD(b.cout)}</span></div><div class="bk-row"><span class="k">الأشخاص:</span><span class="v">${b.guests}</span></div><div class="bk-row"><span class="k">الليالي:</span><span class="v">${b.nights}</span></div>${b.total>0?`<div class="bk-row"><span class="k">الإجمالي:</span><span class="v" style="color:var(--gold)">${b.total.toLocaleString('ar-SA')} ريال</span></div>`:''}</div><div class="bk-actions">${acts}</div></div>`;
+  }).join('');
+  document.getElementById('adm-c').innerHTML=`<div class="bk-toolbar"><div class="bk-filter">${flt}</div><button class="xl-btn" onclick="expXL()">📥 تصدير Excel</button></div>${cards}`;
+}
+
+function cnfBk(id){
+  const bk=bookings.find(b=>b.id===id);if(!bk)return;
+  const cd=new Set();
+  bookings.filter(b=>b.id!==id&&b.unitId===bk.unitId&&b.status==='confirmed').forEach(b=>dRange(b.cin,b.cout).forEach(d=>cd.add(d)));
+  if(dRange(bk.cin,bk.cout).some(d=>cd.has(d))){alert('⚠️ لا يمكن التأكيد\nتوجد حجوزات مؤكدة تتعارض مع هذه التواريخ');return;}
+  bk.status='confirmed'; saveBk(); renderABk();
+}
+
+function cncBk(id){
+  const bk=bookings.find(b=>b.id===id);if(!bk)return;
+  if(!confirm(`هل أنت متأكد من إلغاء حجز ${bk.name}؟`))return;
+  bk.status='cancelled'; saveBk(); renderABk();
+}
+
+function delBk(id){
+  if(!confirm('هل تريد حذف هذا الحجز نهائياً؟'))return;
+  bookings=bookings.filter(b=>b.id!==id); saveBk(); renderABk();
+}
+
+// ── Excel Export ──────────────────────────────────────────
+function expXL(){
+  if(typeof XLSX==='undefined'){alert('مكتبة التصدير غير محملة، تأكد من اتصالك بالإنترنت');return;}
+  const data=bookings.filter(b=>b.status!=='cancelled').map(b=>({
+    'الوحدة':b.unitName,'الاسم':b.name,'رقم الجوال':b.phone,
+    'تاريخ الدخول':b.cin,'تاريخ الخروج':b.cout,
+    'عدد الأشخاص':b.guests,'عدد الليالي':b.nights,
+    'الإجمالي (ريال)':b.total||0,
+    'الحالة':b.status==='confirmed'?'مؤكد':'مبدئي',
+    'تاريخ الطلب':new Date(b.createdAt).toLocaleDateString('ar-SA'),
+  }));
+  if(!data.length){alert('لا توجد حجوزات للتصدير');return;}
+  const ws=XLSX.utils.json_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'الحجوزات');
+  XLSX.writeFile(wb,`حجوزاتي_${TODAY}.xlsx`);
+}
+
+// ── Init ──────────────────────────────────────────────────
+renderMain();
+</script>
+</body>
+</html>
